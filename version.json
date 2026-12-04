@@ -1,6 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
+  "versionCode": 9,
+  "versionName": "1.8",
+  "site": "https://pingou-silk.vercel.app/",
   "url": "download/Pingou.apk",
-  "notas": "• Sincronização criptografada entre celular e computador\n• Versão para computador pelo link\n• Aviso automático de novas versões"
+  "notas": "• Novo endereço do site: pingou-silk.vercel.app\n• Sincronização criptografada entre celular e computador\n• Aviso automático de novas versões"
 }

@@ -898,7 +898,7 @@ function viewAjustes(v) {
     <button class="btn danger block" style="margin-top:10px" data-wipe>Apagar todos os dados</button>
   </div>
   ${isNative() ? '<button class="btn sec block" data-upd>Verificar atualizações</button>' : `<p class="muted" style="text-align:center">No computador o Pingou se atualiza sozinho. <a href="${SITE}download/Pingou.apk">Baixar o app para Android</a></p>`}
-  <p class="muted" style="text-align:center">Pingou 1.7 · dados criptografados, só você acessa</p>`;
+  <p class="muted" style="text-align:center">Pingou 1.8 · dados criptografados, só você acessa</p>`;
   bindSyncCard(v);
   const up = $('[data-upd]', v); if (up) up.onclick = () => checkUpdate(true);
   $('[data-saldo]', v).onclick = () => {
@@ -1120,15 +1120,29 @@ async function syncWipe() {
 /* ------------------------------------------------------------------ */
 /* ATUALIZAÇÕES (APK) — o site publica version.json; o app avisa quando há versão nova */
 /* ------------------------------------------------------------------ */
-const SITE = 'https://rodrigornf.github.io/pingou/';
+// endereço principal do site; o version.json pode indicar um novo endereço ("site") no futuro, sem precisar de outro APK
+const SITES_PADRAO = ['https://pingou-silk.vercel.app/', 'https://rodrigornf.github.io/pingou/'];
+let SITE = (() => { try { return localStorage.getItem('pingou-site') || SITES_PADRAO[0]; } catch (e) { return SITES_PADRAO[0]; } })();
+async function fetchVersion() {
+  const lista = [...new Set([SITE, ...SITES_PADRAO])];
+  for (const base of lista) {
+    try {
+      const r = await fetch(base + 'version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) continue;
+      const v = await r.json();
+      if (v.site && /^https:\/\//.test(v.site)) { SITE = v.site.endsWith('/') ? v.site : v.site + '/'; try { localStorage.setItem('pingou-site', SITE); } catch (e) {} }
+      else SITE = base;
+      return v;
+    } catch (e) { /* tenta o próximo */ }
+  }
+  throw new Error('sem conexão');
+}
 async function checkUpdate(manual) {
   if (!isNative() || !NP.App) return;
   try {
     const info = await NP.App.getInfo();
     const atual = parseInt(info.build, 10) || 0;
-    const r = await fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const v = await r.json();
+    const v = await fetchVersion();
     if (v.versionCode > atual) {
       if (!manual && localStorage.getItem('pingou-pular') === String(v.versionCode)) return;
       const m = openModal(`${head('💧 Nova versão do Pingou')}<p>A versão <b>${esc(v.versionName)}</b> está disponível (você está na ${esc(info.version)}).</p>
