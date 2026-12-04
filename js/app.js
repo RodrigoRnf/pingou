@@ -374,7 +374,7 @@ function renderEvo(v) {
   const base = S.tx.filter((t) => statusOf(t) === 'realizado' && passFilters(t, { cat: true }));
   const serie = (fn, cat) => ms.map((m) => sum(base.filter((t) => monthOf(t) === m && (cat === 'total' || t.cat === cat)), fn));
   const VERDE = '#16A34A', VERM = '#DC2626';
-  const ds = (label, data, cor) => ({ label, data, borderColor: cor, backgroundColor: cor + '2E', fill: true, tension: 0.4, pointRadius: 3.5, pointHoverRadius: 6, pointBackgroundColor: cor, borderWidth: 2.5 });
+  const ds = (label, data, cor, a = '2E') => ({ label, data, borderColor: cor, backgroundColor: cor + a, fill: true, tension: 0.4, pointRadius: 3.5, pointHoverRadius: 6, pointBackgroundColor: cor, borderWidth: 2.5 });
   const opts = (legend) => ({
     maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
     plugins: { legend: { display: legend, position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.raw)}` } } },
@@ -384,7 +384,7 @@ function renderEvo(v) {
   const nomeCat = (id) => (id === 'total' ? 'Total' : catInfo(id).nome);
   charts.push(new Chart($('#evoEnt', v), { type: 'line', data: { labels, datasets: [ds('Entradas · ' + nomeCat(ui.evo.ent), serie(entrada, ui.evo.ent), VERDE)] }, options: opts(false) }));
   charts.push(new Chart($('#evoSai', v), { type: 'line', data: { labels, datasets: [ds('Saídas · ' + nomeCat(ui.evo.sai), serie(gasto, ui.evo.sai), VERM)] }, options: opts(false) }));
-  charts.push(new Chart($('#evoCmp', v), { type: 'line', data: { labels, datasets: [ds('Entradas · ' + nomeCat(ui.evo.cmpE), serie(entrada, ui.evo.cmpE), VERDE), ds('Saídas · ' + nomeCat(ui.evo.cmpS), serie(gasto, ui.evo.cmpS), VERM)] }, options: opts(true) }));
+  charts.push(new Chart($('#evoCmp', v), { type: 'line', data: { labels, datasets: [ds('Entradas · ' + nomeCat(ui.evo.cmpE), serie(entrada, ui.evo.cmpE), VERDE, '14'), ds('Saídas · ' + nomeCat(ui.evo.cmpS), serie(gasto, ui.evo.cmpS), VERM, '14')] }, options: opts(true) }));
   $$('[data-evo]', v).forEach((sel) => (sel.onchange = () => { ui.evo[sel.dataset.evo] = sel.value; const y = window.scrollY; render(); window.scrollTo(0, y); }));
 }
 
