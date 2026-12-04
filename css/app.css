@@ -155,3 +155,11 @@ table.t td.r, table.t th.r { text-align: right; white-space: nowrap; }
   #toast { bottom: 40px; }
   .ccard { max-width: 520px; display: inline-block; width: calc(50% - 8px); margin-right: 8px; vertical-align: top; }
 }
+
+.evo .card h3 { flex-wrap: wrap; }
+.evosel { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: #fff; font-size: 13px; max-width: 260px; }
+.evof { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
+.evof .lg { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.evof .lg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.evof .lg.e::before { background: #16A34A; } .evof .lg.s::before { background: #DC2626; }
+@media (min-width: 900px) { .evo { margin-bottom: 14px; } .evo .card { margin-bottom: 14px; } }

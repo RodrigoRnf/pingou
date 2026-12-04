@@ -233,6 +233,7 @@ function viewPainel(v) {
     <div class="kpi"><div class="t">Parcelas futuras</div><div class="v prv">${fmt(futuras)}</div><div class="s">já comprometido</div></div>
     ${fatHtml}${saldoHtml}
   </div>
+  ${evoOn() ? evoHtml() : ''}
   <div class="pgrid">
   <div class="card"><h3>Gastos por categoria <small>toque para filtrar</small></h3><div class="chartbox"><canvas id="chCat"></canvas></div><div class="legend" id="lgCat"></div></div>
   <div class="card"><h3>Evolução mensal <small>realizado e previsto</small></h3><div class="chartbox tall"><canvas id="chMes"></canvas></div></div>
@@ -263,6 +264,7 @@ function viewPainel(v) {
     $$('#lgCat [data-cat]').forEach((el) => (el.onclick = () => { painelFilter('cat', el.dataset.cat); }));
   } else $('#chCat').parentElement.outerHTML = '<p class="muted">Sem gastos no período.</p>';
 
+  if (evoOn()) renderEvo(v);
   // --- Evolução mensal
   const months = []; for (let i = -6; i <= 5; i++) months.push(ymAdd(ui.ref, i));
   const inM = (m) => all.filter((t) => monthOf(t) === m);
@@ -332,6 +334,59 @@ function painelFilter(k, v) {
   toast(ui.f[k] ? 'Filtro aplicado' : 'Filtro removido');
 }
 function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+/* ------------------------------------------------------------------ */
+/* Gráficos de evolução (entradas, saídas e comparação) — versão web    */
+/* ------------------------------------------------------------------ */
+const evoOn = () => !isNative();
+ui.evo = ui.evo || { ent: 'total', sai: 'total', cmpE: 'total', cmpS: 'total' };
+function evoMonths() {
+  let [a, b] = range();
+  if (ui.mode === 'tudo') {
+    const ms = S.tx.filter((t) => statusOf(t) === 'realizado').map(monthOf).sort();
+    if (!ms.length) return [];
+    a = ms[0]; b = ms[ms.length - 1];
+  }
+  if (ui.mode === 'mes') { b = ui.ref; a = ymAdd(b, -11); }
+  const out = []; for (let m = a; m <= b && out.length < 60; m = ymAdd(m, 1)) out.push(m);
+  // começa no primeiro mês com movimento (evita meses vazios antes de você começar a usar o app)
+  const temMov = new Set(S.tx.filter((t) => statusOf(t) === 'realizado').map(monthOf));
+  while (out.length > 2 && !temMov.has(out[0])) out.shift();
+  if (out.length < 2) out.unshift(ymAdd(out[0], -1));
+  return out;
+}
+function evoSelect(id, tipo, val) {
+  const cats = S.cats.filter((c) => c.tipo === tipo);
+  return `<select data-evo="${id}" class="evosel"><option value="total" ${val === 'total' ? 'selected' : ''}>Total</option>${cats.map((c) => `<option value="${c.id}" ${val === c.id ? 'selected' : ''}>${c.ico} ${esc(c.nome)}</option>`).join('')}</select>`;
+}
+function evoHtml() {
+  const ms = evoMonths();
+  const sub = ms.length ? `${ymShort(ms[0])} a ${ymShort(ms[ms.length - 1])}` : '';
+  return `<div class="evo">
+    <div class="card"><h3><span>Evolução das entradas <small>${sub}</small></span>${evoSelect('ent', 'entrada', ui.evo.ent)}</h3><div class="chartbox"><canvas id="evoEnt"></canvas></div></div>
+    <div class="card"><h3><span>Evolução das saídas <small>${sub}</small></span>${evoSelect('sai', 'saida', ui.evo.sai)}</h3><div class="chartbox"><canvas id="evoSai"></canvas></div></div>
+    <div class="card"><h3><span>Entradas x saídas <small>${sub}</small></span><span class="evof"><span class="lg e">Entradas</span>${evoSelect('cmpE', 'entrada', ui.evo.cmpE)}<span class="lg s">Saídas</span>${evoSelect('cmpS', 'saida', ui.evo.cmpS)}</span></h3><div class="chartbox tall"><canvas id="evoCmp"></canvas></div></div>
+  </div>`;
+}
+function renderEvo(v) {
+  const ms = evoMonths();
+  if (!ms.length) return;
+  const base = S.tx.filter((t) => statusOf(t) === 'realizado' && passFilters(t, { cat: true }));
+  const serie = (fn, cat) => ms.map((m) => sum(base.filter((t) => monthOf(t) === m && (cat === 'total' || t.cat === cat)), fn));
+  const VERDE = '#16A34A', VERM = '#DC2626';
+  const ds = (label, data, cor) => ({ label, data, borderColor: cor, backgroundColor: cor + '2E', fill: true, tension: 0.4, pointRadius: 3.5, pointHoverRadius: 6, pointBackgroundColor: cor, borderWidth: 2.5 });
+  const opts = (legend) => ({
+    maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { display: legend, position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.raw)}` } } },
+    scales: { y: { beginAtZero: true, ticks: { callback: (x) => 'R$ ' + (x >= 1000 ? (x / 1000).toFixed(x >= 10000 ? 0 : 1) + 'k' : x) }, grid: { color: '#EEF0F3' } }, x: { grid: { display: false } } },
+  });
+  const labels = ms.map(ymShort);
+  const nomeCat = (id) => (id === 'total' ? 'Total' : catInfo(id).nome);
+  charts.push(new Chart($('#evoEnt', v), { type: 'line', data: { labels, datasets: [ds('Entradas · ' + nomeCat(ui.evo.ent), serie(entrada, ui.evo.ent), VERDE)] }, options: opts(false) }));
+  charts.push(new Chart($('#evoSai', v), { type: 'line', data: { labels, datasets: [ds('Saídas · ' + nomeCat(ui.evo.sai), serie(gasto, ui.evo.sai), VERM)] }, options: opts(false) }));
+  charts.push(new Chart($('#evoCmp', v), { type: 'line', data: { labels, datasets: [ds('Entradas · ' + nomeCat(ui.evo.cmpE), serie(entrada, ui.evo.cmpE), VERDE), ds('Saídas · ' + nomeCat(ui.evo.cmpS), serie(gasto, ui.evo.cmpS), VERM)] }, options: opts(true) }));
+  $$('[data-evo]', v).forEach((sel) => (sel.onchange = () => { ui.evo[sel.dataset.evo] = sel.value; const y = window.scrollY; render(); window.scrollTo(0, y); }));
+}
 
 function groupSum(arr, keyF, valF) {
   const m = new Map();
