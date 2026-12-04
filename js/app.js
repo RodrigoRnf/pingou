@@ -881,6 +881,7 @@ function viewAjustes(v) {
   const rules = Object.entries(S.rules).filter(([, c]) => catById(c)).sort((a, b) => a[0].localeCompare(b[0]));
   v.innerHTML = `
   ${syncCardHtml()}
+  ${linkCardHtml()}
   <div class="card"><h3>Conta</h3>
     <div class="row2"><div class="f"><label>Saldo inicial (R$)</label><input id="aSaldo" inputmode="decimal" value="${S.settings.saldoInicial != null ? String(S.settings.saldoInicial).replace('.', ',') : ''}" placeholder="0,00" /></div><div class="f"><label>Na data</label><input id="aSaldoD" type="date" value="${S.settings.saldoData || ''}" /></div></div>
     <button class="btn sec block" data-saldo>Salvar saldo</button>
@@ -898,8 +899,9 @@ function viewAjustes(v) {
     <button class="btn danger block" style="margin-top:10px" data-wipe>Apagar todos os dados</button>
   </div>
   ${isNative() ? '<button class="btn sec block" data-upd>Verificar atualizações</button>' : `<p class="muted" style="text-align:center">No computador o Pingou se atualiza sozinho. <a href="${SITE}download/Pingou.apk">Baixar o app para Android</a></p>`}
-  <p class="muted" style="text-align:center">Pingou 1.8 · dados criptografados, só você acessa</p>`;
+  <p class="muted" style="text-align:center">Pingou 1.9 · dados criptografados, só você acessa</p>`;
   bindSyncCard(v);
+  bindLinkCard(v);
   const up = $('[data-upd]', v); if (up) up.onclick = () => checkUpdate(true);
   $('[data-saldo]', v).onclick = () => {
     const s = $('#aSaldo', v).value.trim(), d = $('#aSaldoD', v).value;
@@ -1118,6 +1120,56 @@ async function syncWipe() {
 }
 
 /* ------------------------------------------------------------------ */
+/* LINKS: abrir/copiar/enviar a versão web e o app                      */
+/* ------------------------------------------------------------------ */
+const linkWeb = () => SITE;
+const linkApk = () => SITE + 'download/Pingou.apk';
+function linkCardHtml() {
+  return `<div class="card"><h3>🔗 Pingou no computador e no celular</h3>
+    ${isNative() ? `<p class="muted" style="margin-top:-4px">Abra no computador pelo link abaixo e entre com o mesmo e-mail e senha da sincronização.</p>` : `<p class="muted" style="margin-top:-4px">Para usar no celular, aponte a câmera para o QR Code e instale o app Android.</p>`}
+    <div class="f"><label>Versão para computador</label><div class="search" style="margin:0"><input readonly value="${esc(linkWeb())}" /><button class="btn sec" data-ln="copy-web">Copiar</button></div></div>
+    <div class="btns" style="margin-bottom:12px">${isNative() ? '<button class="btn" data-ln="share-web">Enviar link</button><button class="btn sec" data-ln="open-web">Abrir</button>' : ''}</div>
+    <div class="f"><label>App para Android (para você ou para compartilhar)</label><div class="search" style="margin:0"><input readonly value="${esc(linkApk())}" /><button class="btn sec" data-ln="copy-apk">Copiar</button></div></div>
+    ${isNative() ? '<button class="btn ouro block" data-ln="share-apk">Compartilhar o Pingou com alguém</button>' : '<div id="qrApk" style="display:flex;justify-content:center;margin-top:6px"></div>'}
+  </div>`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) {} a.remove(); }
+  toast('Link copiado');
+}
+async function shareText(title, text, url) {
+  try {
+    if (isNative() && NP.Share) await NP.Share.share({ title, text, url, dialogTitle: title });
+    else if (navigator.share) await navigator.share({ title, text, url });
+    else await copyText(url);
+  } catch (e) { if (!/cancel/i.test(e.message || '')) copyText(url); }
+}
+function openExternal(url) { if (isNative()) window.location.href = url; else window.open(url, '_blank'); }
+function bindLinkCard(v) {
+  $$('[data-ln]', v).forEach((b) => (b.onclick = () => {
+    const a = b.dataset.ln;
+    if (a === 'copy-web') copyText(linkWeb());
+    if (a === 'copy-apk') copyText(linkApk());
+    if (a === 'open-web') openExternal(linkWeb());
+    if (a === 'share-web') shareText('Pingou no computador', 'Abra o Pingou no computador: ', linkWeb());
+    if (a === 'share-apk') shareText('Pingou — controle financeiro', 'Conheça o Pingou, app de controle financeiro. Baixe e instale no Android: ', linkApk());
+  }));
+  const q = $('#qrApk', v);
+  if (q) loadQr().then(() => { try { const qr = window.qrcode(0, 'M'); qr.addData(linkApk()); qr.make(); q.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: false }); } catch (e) { q.remove(); } }).catch(() => q.remove());
+}
+let qrLoading = null;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  if (!qrLoading) qrLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/qrcode.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  return qrLoading;
+}
+function openLinks() {
+  const m = openModal(`${head('🔗 Links do Pingou')}${linkCardHtml().replace('<div class="card">', '<div>').replace(/<h3>.*?<\/h3>/, '')}`);
+  bindLinkCard(m);
+}
+
+/* ------------------------------------------------------------------ */
 /* ATUALIZAÇÕES (APK) — o site publica version.json; o app avisa quando há versão nova */
 /* ------------------------------------------------------------------ */
 // endereço principal do site; o version.json pode indicar um novo endereço ("site") no futuro, sem precisar de outro APK
@@ -1181,6 +1233,7 @@ async function init() {
   render();
   setOnSave(() => scheduleSync());
   $('#syncBadge').onclick = () => goTab('ajustes');
+  $('#linkBtn').onclick = openLinks;
   syncInit();
   if (isNative() && NP.App) NP.App.addListener('resume', () => scheduleSync(500));
   window.addEventListener('focus', () => scheduleSync(800));

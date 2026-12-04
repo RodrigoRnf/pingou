@@ -133,7 +133,7 @@ table.t td.r, table.t th.r { text-align: right; white-space: nowrap; }
 @keyframes s { to { transform: rotate(360deg); } }
 
 .brand { position: relative; }
-.sync { margin-left: auto; background: rgba(255,255,255,.12); border: 0; border-radius: 10px; width: 36px; height: 32px; font-size: 16px; color: #fff; }
+.sync { margin-left: 6px; background: rgba(255,255,255,.12); border: 0; border-radius: 10px; width: 36px; height: 32px; font-size: 16px; color: #fff; }
 .sync.off { opacity: .55; filter: grayscale(1); }
 .sync.err { background: rgba(220,38,38,.35); }
 .sync.busy { animation: s 1.2s linear infinite; }
