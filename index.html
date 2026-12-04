@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#374151" />
+  <title>Pingou</title>
+  <link rel="icon" href="img/icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="img/icon-512.png" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="intro" aria-hidden="true">
+    <style>
+      #intro { position: fixed; inset: 0; z-index: 100; background: #374151; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .45s ease; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      #intro.out { opacity: 0; pointer-events: none; }
+      #intro:not(.go) * { animation-play-state: paused !important; }
+      #intro .ig-stage { position: relative; width: 150px; height: 170px; }
+      #intro svg { position: absolute; left: 0; top: 0; width: 150px; height: 150px; overflow: visible; }
+      #intro .ig-drop { transform-box: fill-box; transform-origin: 50% 100%; animation: ig-drop 1.45s linear .2s both; }
+      #intro .ig-bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); animation: ig-grow .45s cubic-bezier(.2,1.4,.4,1) both; }
+      #intro .b1 { animation-delay: 1.6s; } #intro .b2 { animation-delay: 1.78s; } #intro .b3 { animation-delay: 1.96s; }
+      #intro .ig-ring { position: absolute; left: 50%; top: 146px; width: 40px; height: 10px; margin-left: -20px; border: 3px solid #FBBF24; border-radius: 50%; opacity: 0; animation: ig-ring .9s ease-out 1.14s forwards; }
+      #intro .ig-ring.ig-r2 { animation-delay: 1.32s; border-width: 2px; }
+      #intro .ig-name { color: #FBBF24; font-weight: 800; font-size: 40px; letter-spacing: .5px; margin-top: 6px; opacity: 0; animation: ig-up .6s ease-out 2.25s both; }
+      #intro .ig-tag { color: #D1D5DB; font-size: 14px; margin-top: 4px; opacity: 0; animation: ig-up .6s ease-out 2.5s both; }
+      #intro .ig-sig { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); color: #9CA3AF; font-size: 10px; letter-spacing: .3px; opacity: 0; animation: ig-up .6s ease-out 2.7s both; }
+      #intro .ig-sig b { color: #D1D5DB; font-weight: 500; }
+      @keyframes ig-drop {
+        0% { transform: translateY(-70vh) scale(.55, .7); animation-timing-function: cubic-bezier(.55,0,1,.45); }
+        65% { transform: translateY(0) scale(1); animation-timing-function: ease-out; }
+        75% { transform: translateY(0) scale(1.14, .82); animation-timing-function: ease-in-out; }
+        88% { transform: translateY(0) scale(.95, 1.06); animation-timing-function: ease-out; }
+        100% { transform: translateY(0) scale(1); }
+      }
+      @keyframes ig-grow { to { transform: scaleY(1); } }
+      @keyframes ig-ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(4.2, 3); } }
+      @keyframes ig-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { #intro * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+    </style>
+    <div class="ig-stage">
+      <span class="ig-ring"></span><span class="ig-ring ig-r2"></span>
+      <svg viewBox="0 0 120 120">
+        <g class="ig-drop">
+          <path d="M60 14 C60 14 26 54 26 77 A34 34 0 0 0 94 77 C94 54 60 14 60 14 Z" fill="#FBBF24"/>
+          <rect class="ig-bar b1" x="42" y="74" width="9" height="16" rx="2" fill="#374151"/>
+          <rect class="ig-bar b2" x="55" y="64" width="9" height="26" rx="2" fill="#374151"/>
+          <rect class="ig-bar b3" x="68" y="54" width="9" height="36" rx="2" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+    <div class="ig-name">Pingou</div>
+    <div class="ig-tag">cada gota conta</div>
+    <div class="ig-sig">Desenvolvido por <b>Rodrigo N. Freitas</b></div>
+    <script>
+      (function () {
+        var el = document.getElementById('intro');
+        function bye() { if (!el || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(function () { el.remove(); }, 500); }
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(bye, reduce ? 900 : 3900);
+        el.addEventListener('click', bye);
+        // começa a animação só depois do primeiro quadro pintado (evita a gota parada no início)
+        requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('go'); }); });
+        // carrega o app depois que a gota caiu e as barras cresceram, para não disputar o processador com a animação
+        function loadApp() {
+          var seq = ['lib/capacitor.js', 'lib/chart.umd.min.js'];
+          (function next() {
+            if (!seq.length) { var m = document.createElement('script'); m.type = 'module'; m.src = 'js/app.js'; document.body.appendChild(m); return; }
+            var c = document.createElement('script'); c.src = seq.shift(); c.onload = c.onerror = next; document.body.appendChild(c);
+          })();
+        }
+        setTimeout(loadApp, reduce ? 0 : 2300);
+      })();
+    </script>
+  </div>
+  <header class="topbar">
+    <div class="brand"><img src="img/icon.svg" alt="" /><span>Pingou</span><button id="syncBadge" class="sync off" title="Sincronização">☁️</button></div>
+    <div class="period" id="periodBar"></div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs">
+    <button data-tab="painel" class="on"><span>📊</span>Painel</button>
+    <button data-tab="lanc"><span>📋</span>Lançamentos</button>
+    <button data-tab="importar"><span>⬆️</span>Importar</button>
+    <button data-tab="cartoes"><span>💳</span>Cartões</button>
+    <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+  </nav>
+  <div id="modals"></div>
+  <div id="toast"></div>
+  <input type="file" id="fileFatura" accept=".pdf,.csv,application/pdf,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel,application/octet-stream" hidden />
+  <input type="file" id="fileExtrato" accept=".pdf,.csv,application/pdf,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel,application/octet-stream" hidden />
+  <input type="file" id="fileVale" accept="image/*" multiple hidden />
+  <input type="file" id="fileBackup" accept=".json,application/json,text/plain,application/octet-stream" hidden />
+</body>
+</html>
